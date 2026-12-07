@@ -8,21 +8,24 @@ from .pagination import TaskPagination
 from django.utils import timezone
 from .models import Task, SubTask
 from .serializers import TaskSerializer, SubTaskSerializer
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter, OrderingFilter
+
+class TaskCreateView(generics.ListCreateAPIView):
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
 
 
-class TaskCreateView(APIView):
-    def post(self, request):
-        serializer = TaskSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+    filter_backends = [
+        DjangoFilterBackend,
+        SearchFilter,
+        OrderingFilter,
+    ]
 
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def get(self, request):
-        tasks = Task.objects.all()
-        serializer = TaskSerializer(tasks, many=True)
-        return Response(serializer.data)
+    filterset_fields = ['status', 'deadline']
+    search_fields = ['title', 'description']
+    ordering_fields = ['created_at']
+    ordering = ['created_at']
 
 
 class TaskListView(APIView):
@@ -58,11 +61,9 @@ class TaskListView(APIView):
 
 
 
-class TaskDetailView(APIView):
-    def get(self, request, pk):
-        task = get_object_or_404(Task,pk=pk)
-        serializer = TaskSerializer(task)
-        return Response(serializer.data)
+class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
 
 
 class TaskAPIView(APIView):
@@ -80,50 +81,25 @@ class TaskAPIView(APIView):
             'overdue_tasks': overdue_tasks,
         })
 
-class SubTaskListCreateView(APIView):
-    def get(self, request):
-        tasks = SubTask.objects.all().order_by('-created_at')
+class SubTaskListCreateView(generics.ListCreateAPIView):
+    queryset = SubTask.objects.all()
+    serializer_class = SubTaskSerializer
 
-        task_title = request.query_params.get('task_title')
-        status = request.query_params.get('status')
-        if task_title:
-            tasks = tasks.filter(task__title=task_title)
+    pagination_class = TaskPagination
 
-        if status:
-            tasks = tasks.filter(status=status)
+    filter_backends = [
+        DjangoFilterBackend,
+        SearchFilter,
+        OrderingFilter,
+    ]
 
-        paginator = TaskPagination()
-        paginated_tasks = paginator.paginate_queryset(tasks, request)
+    filterset_fields = ['status', 'deadline']
 
-        serializer = SubTaskSerializer(paginated_tasks, many=True)
-        return paginator.get_paginated_response(serializer.data)
+    search_fields = ['title', 'description']
 
-    def post(self, request):
-        serializer = SubTaskSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+    ordering_fields = ['created_at']
+    ordering = ['created_at']
 
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-class SubTaskDetailUpdateDeleteView(APIView):
-    def get(self, request, pk):
-        task = get_object_or_404(SubTask,pk=pk)
-        serializer = SubTaskSerializer(task)
-        return Response(serializer.data)
-
-    def put(self, request, pk):
-        task = get_object_or_404(SubTask,pk=pk)
-        serializer = SubTaskSerializer(task,data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self, request, pk):
-        task = get_object_or_404(SubTask,pk=pk)
-        task.delete()
-        return Response(
-            {"message": "SubTask deleted successfully"},
-            status=status.HTTP_204_NO_CONTENT
-        )
+class SubTaskDetailUpdateDeleteView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = SubTask.objects.all()
+    serializer_class = SubTaskSerializer

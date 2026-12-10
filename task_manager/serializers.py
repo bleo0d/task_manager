@@ -73,6 +73,21 @@ class TaskCreateSerializer(serializers.ModelSerializer):
         return value
 
 
+class CategorySerializer(serializers.ModelSerializer):
 
+    class Meta:
+        model = Category
+        fields = [
+            'id',
+            'name',
+            'created_at',
+            'is_deleted',
+            'deleted_at'
+        ]
 
-
+        read_only_fields = [
+            'id',
+            'created_at',
+            'is_deleted',
+            'deleted_at'
+        ]

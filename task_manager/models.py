@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from django.utils import timezone
 from datetime import datetime
 
 class TimeStamp(models.Model):
@@ -50,11 +51,47 @@ class SubTask(TimeStamp):
     def __str__(self):
         return self.title
 
+class CategoryManager(models.Manager):
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=False)
+
+
 class Category(TimeStamp):
-    name = models.CharField(max_length=100, verbose_name=_('Name'))
+    objects = CategoryManager()
+    all_objects = models.Manager()
+    name = models.CharField(
+        max_length=100,
+        verbose_name=_('Name')
+    )
+    is_deleted = models.BooleanField(default=False)
+    deleted_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
     class Meta:
         db_table = 'task_manager_category'
         verbose_name = _("Category")
-        constraints = [models.UniqueConstraint(fields=['name'], name='unique_category_name')]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['name'],
+                name='unique_category_name'
+            )
+        ]
+    def delete(self, *args, **kwargs):
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        self.save()
     def __str__(self):
         return self.name
+
+
+class DeletedCategory(models.Model):
+    category = models.OneToOneField(
+        Category,
+        on_delete=models.CASCADE,
+        related_name='deleted_info'
+    )
+    deleted_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        db_table = 'task_manager_deleted_category'

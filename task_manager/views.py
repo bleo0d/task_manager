@@ -6,10 +6,12 @@ from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
 from .pagination import TaskPagination
 from django.utils import timezone
-from .models import Task, SubTask
-from .serializers import TaskSerializer, SubTaskSerializer
+from .models import Task, SubTask, DeletedCategory, Category
+from .serializers import TaskSerializer, SubTaskSerializer, CategorySerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework import viewsets
+from rest_framework.decorators import action
 
 class TaskCreateView(generics.ListCreateAPIView):
     queryset = Task.objects.all()
@@ -103,3 +105,21 @@ class SubTaskListCreateView(generics.ListCreateAPIView):
 class SubTaskDetailUpdateDeleteView(generics.RetrieveUpdateDestroyAPIView):
     queryset = SubTask.objects.all()
     serializer_class = SubTaskSerializer
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    serializer_class = CategorySerializer
+    queryset = Category.objects.all()
+    @action(detail=False, methods=['get'])
+    def count_tasks(self, request):
+        categories = self.get_queryset().annotate(
+            tasks_count=Count('task', distinct=True)
+        )
+        data = [
+            {
+                'id': category.id,
+                'name': category.name,
+                'tasks_count': category.tasks_count
+            }
+            for category in categories
+        ]
+        return Response(data)

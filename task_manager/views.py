@@ -12,10 +12,12 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 
 class TaskCreateView(generics.ListCreateAPIView):
     queryset = Task.objects.all()
     serializer_class = TaskSerializer
+    permission_classes = [IsAuthenticated]
 
 
     filter_backends = [
@@ -31,9 +33,11 @@ class TaskCreateView(generics.ListCreateAPIView):
 
 
 class TaskListView(APIView):
+    permission_classes = [IsAuthenticated]
     def get(self, request):
         day_of_week = request.query_params.get('day_of_week')
         tasks = Task.objects.all()
+
 
         if day_of_week:
             days = {
@@ -66,12 +70,15 @@ class TaskListView(APIView):
 class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Task.objects.all()
     serializer_class = TaskSerializer
+    permission_classes = [IsAuthenticated]
 
 
 class TaskAPIView(APIView):
+    permission_classes = [IsAuthenticated]
     def get(self, request):
         tasks = Task.objects.all()
         total_tasks = Task.objects.count()
+
 
         status_counts = tasks.values('status').annotate(Count('status')).order_by('-status')
 
@@ -86,6 +93,7 @@ class TaskAPIView(APIView):
 class SubTaskListCreateView(generics.ListCreateAPIView):
     queryset = SubTask.objects.all()
     serializer_class = SubTaskSerializer
+    permission_classes = [IsAuthenticated]
 
     pagination_class = TaskPagination
 
@@ -105,10 +113,12 @@ class SubTaskListCreateView(generics.ListCreateAPIView):
 class SubTaskDetailUpdateDeleteView(generics.RetrieveUpdateDestroyAPIView):
     queryset = SubTask.objects.all()
     serializer_class = SubTaskSerializer
+    permission_classes = [IsAuthenticated]
 
 class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
     queryset = Category.objects.all()
+    permission_classes = [IsAuthenticated]
     @action(detail=False, methods=['get'])
     def count_tasks(self, request):
         categories = self.get_queryset().annotate(

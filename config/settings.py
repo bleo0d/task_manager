@@ -54,6 +54,10 @@ REST_FRAMEWORK = {
 
     'DEFAULT_PAGINATION_CLASS':
         'task_manager.pagination.CustomCursorPagination',
+
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
 }
 
 MIDDLEWARE = [
